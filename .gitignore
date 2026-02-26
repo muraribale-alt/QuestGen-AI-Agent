@@ -1,0 +1,27 @@
+# Environment files
+.env
+backend/.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Node / Next
+node_modules/
+.next/
+out/
+
+# Logs
+*.log
+backend/backend_data/logs/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.cursor/
+
+# Virtual environments
+.venv/
+venv/

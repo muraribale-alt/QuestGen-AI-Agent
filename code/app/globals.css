@@ -1,0 +1,50 @@
+@import "katex/dist/katex.min.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+.placeholder-vertical::placeholder {
+  white-space: pre-line; /* Ensures line breaks are respected */
+  line-height: 1.5; /* Adds space between the lines */
+  text-align: left; /* Ensures the text aligns to the left */
+  color: rgba(
+    255,
+    255,
+    255,
+    0.7
+  ); /* Optional: Adjust the color to make it subtle */
+}
+.overflow-scrollbar-hidden::-webkit-scrollbar {
+  display: none;
+}
+.chat-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(96, 165, 250, 0.6) rgba(17, 24, 39, 0.6);
+}
+.chat-scrollbar::-webkit-scrollbar {
+  width: 8px;
+}
+.chat-scrollbar::-webkit-scrollbar-track {
+  background: rgba(17, 24, 39, 0.6);
+  border-radius: 999px;
+}
+.chat-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(96, 165, 250, 0.6);
+  border-radius: 999px;
+  border: 2px solid rgba(17, 24, 39, 0.6);
+}
+.chat-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(96, 165, 250, 0.85);
+}
+.glass-panel {
+  background: rgba(30, 30, 30, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(203, 213, 225, 0.1);
+}
+html,
+body,
+:root {
+  height: 100%;
+}
+body {
+  min-height: 100vh;
+}

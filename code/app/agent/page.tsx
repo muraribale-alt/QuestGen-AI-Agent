@@ -2,13 +2,6 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Input } from "@/components/ui/input";
-import { Inputp } from "@/components/ui/apikeyinput";
-import { Label } from "@/components/ui/label";
-import { ColourfulText } from "@/components/ui/colourful-text";
-import { BackgroundBeamsWithCollision } from "@/components/ui/background-beams-with-collision";
-import { Credits } from "@/components/Credits";
-import { ChevronDown, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
@@ -51,13 +44,11 @@ function AgentPage() {
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState("");
-  const [showScrollButton, setShowScrollButton] = useState(false);
   const [showWelcome, setShowWelcome] = useState(true);
   const [books, setBooks] = useState<BookOption[]>([]);
   const [booksError, setBooksError] = useState("");
   const [booksLoading, setBooksLoading] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(false);
-  const [speechSupported, setSpeechSupported] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [technicalMode, setTechnicalMode] = useState(false);
   const [conversationId, setConversationId] = useState("");
@@ -111,11 +102,11 @@ function AgentPage() {
     ],
     []
   );
-
-  const selectClassName =
-    "w-full h-10 mt-2 bg-neutral-950/70 border border-white/10 text-neutral-100 rounded-lg px-3 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-400/40";
-  const checkboxClassName =
-    "h-4 w-4 rounded border border-white/20 bg-neutral-950/70 text-blue-500 focus:ring-2 focus:ring-blue-500/50 accent-blue-500";
+  const toggleQuestionType = (value: string) => {
+    setQuestionTypes((prev) =>
+      prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]
+    );
+  };
 
   useEffect(() => {
     log("agent page loaded", { apiBase });
@@ -148,10 +139,6 @@ function AgentPage() {
         setIsListening(false);
       };
       recognitionRef.current = recognition;
-      setSpeechSupported(true);
-    }
-    if ("speechSynthesis" in window) {
-      setSpeechSupported(true);
     }
   }, []);
 
@@ -293,24 +280,6 @@ function AgentPage() {
       });
     }
   };
-
-  const handleContentScroll = () => {
-    if (!contentRef.current) return;
-    const { scrollHeight, clientHeight } = contentRef.current;
-    setShowScrollButton(scrollHeight > clientHeight + 20);
-  };
-
-  useEffect(() => {
-    if (contentRef.current) {
-      contentRef.current.addEventListener("scroll", handleContentScroll);
-      handleContentScroll();
-    }
-    return () => {
-      if (contentRef.current) {
-        contentRef.current.removeEventListener("scroll", handleContentScroll);
-      }
-    };
-  }, []);
 
   const startAgentStream = async (userMessage: string) => {
     const resolvedJobId = jobId.trim() || books[0]?.job_id || "";
@@ -684,380 +653,396 @@ function AgentPage() {
   };
 
   return (
-    <BackgroundBeamsWithCollision className="h-screen w-screen items-start justify-start">
-      <div className="h-screen w-full flex flex-col text-slate-100 overflow-hidden">
-        <header className="flex items-center justify-between border-b border-white/10 px-6 lg:px-10 py-3 bg-neutral-950/90 backdrop-blur-md sticky top-0 z-50 h-14">
-          <div className="flex items-center gap-3">
-            <div className="size-8 rounded-lg bg-slate-200 text-slate-900 flex items-center justify-center font-bold">
-              Q
-            </div>
-            <h2 className="text-slate-100 text-lg font-semibold tracking-tight">
-              QuestGen <span className="text-slate-400 text-xs ml-2">Agent</span>
-            </h2>
+    <div className="min-h-screen flex flex-col text-slate-100 overflow-hidden">
+      <header className="h-16 flex items-center justify-between px-6 border-b border-white/10 glass-darker z-50">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/20">
+            <span className="text-white font-bold text-xl">Q</span>
           </div>
-          <nav className="hidden md:flex items-center gap-6 text-xs text-slate-400">
-            <Link className="hover:text-slate-200" href="/">Home</Link>
-            <Link className="hover:text-slate-200" href="/chat">PDF Ingest</Link>
-            <span className="text-slate-600">History</span>
-          </nav>
-          <div className="hidden sm:flex items-center gap-3 text-xs text-slate-400">
-            <span className="rounded-full border border-white/10 px-2 py-1">Pro</span>
-            <div className="size-8 rounded-full bg-slate-800 border border-white/10" />
+          <div>
+            <h1 className="font-bold text-lg tracking-tight">
+              QuestGen <span className="text-blue-500 font-medium opacity-80">Agent</span>
+            </h1>
           </div>
-        </header>
+        </div>
+        <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-400">
+          <Link className="hover:text-blue-400 transition-colors" href="/">
+            Home
+          </Link>
+          <Link className="hover:text-blue-400 transition-colors" href="/chat">
+            PDF Ingest
+          </Link>
+          <span className="text-slate-500">History</span>
+          <span className="text-slate-500">Templates</span>
+        </nav>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-yellow-500/30 bg-yellow-500/10 text-yellow-400 text-xs font-bold">
+            PRO
+          </div>
+          <div className="w-9 h-9 rounded-full bg-slate-800 border border-white/10 flex items-center justify-center text-sm font-bold text-slate-200">
+            JD
+          </div>
+        </div>
+      </header>
 
-        <main className="flex-1 min-h-0 h-[calc(100vh-56px)] flex w-full overflow-hidden">
-          <aside className="w-72 shrink-0 border-r border-white/5 bg-neutral-950/60 hidden lg:flex flex-col p-3 gap-3 h-full overflow-y-auto chat-scrollbar">
-            <div className="flex items-center gap-2 px-1">
-              <span className="text-slate-400 text-sm"></span>
-              <h3 className="text-base font-semibold text-slate-100">Agent Configuration</h3>
-            </div>
+      <div className="flex flex-1 overflow-hidden relative">
+        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-[120px] -z-10 pointer-events-none"></div>
+        <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-purple-500/10 rounded-full blur-[100px] -z-10 pointer-events-none"></div>
 
-            <div className="rounded-xl p-3 flex flex-col gap-3 border border-white/5 bg-white/[0.02]">
-              <label className="flex flex-col gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Knowledge Base
-                </span>
-                <div className="relative">
-                  <select
-                    value={jobId}
-                    onChange={(e) => {
-                      const nextJobId = e.target.value;
-                      setJobId(nextJobId);
-                      localStorage.setItem("questgen_job_id", nextJobId);
-                      const matched = books.find(
-                        (book) => book.job_id === nextJobId
-                      );
-                      const nextTitle = matched?.title || "";
-                      setBookTitle(nextTitle);
-                      localStorage.setItem("questgen_book_title", nextTitle);
-                    }}
-                    className="w-full appearance-none bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-blue-400/40 focus:border-blue-300 outline-none transition-all"
-                    disabled={booksLoading || books.length === 0}
-                  >
-                    <option value="">
-                      {booksLoading
-                        ? "Loading books..."
-                        : books.length
-                          ? "Select a ready book"
-                          : "No books indexed yet"}
+        <aside className="w-80 glass border-r border-white/10 p-6 hidden lg:flex flex-col gap-6 overflow-y-auto custom-scrollbar">
+          <div className="space-y-4">
+            <div>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                Book Title
+              </label>
+              <select
+                value={jobId}
+                onChange={(e) => {
+                  const nextJobId = e.target.value;
+                  setJobId(nextJobId);
+                  localStorage.setItem("questgen_job_id", nextJobId);
+                  const matched = books.find((book) => book.job_id === nextJobId);
+                  const nextTitle = matched?.title || "";
+                  setBookTitle(nextTitle);
+                  localStorage.setItem("questgen_book_title", nextTitle);
+                }}
+                className="w-full bg-white/5 border border-white/10 rounded-lg py-2 px-3 text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                disabled={booksLoading || books.length === 0}
+              >
+                <option value="">
+                  {booksLoading
+                    ? "Loading books..."
+                    : books.length
+                      ? "Select a ready book"
+                      : "No books indexed yet"}
+                </option>
+                {books.map((book) => {
+                  const isReady =
+                    Boolean(book.has_chunks) &&
+                    (!book.status || book.status === "completed");
+                  const suffix = isReady
+                    ? ""
+                    : book.status === "failed"
+                      ? " (failed)"
+                      : book.progress
+                        ? ` (indexing ${book.progress}%)`
+                        : " (indexing)";
+                  return (
+                    <option key={book.job_id} value={book.job_id} disabled={!isReady}>
+                      {`${book.title}${suffix}`}
                     </option>
-                    {books.map((book) => {
-                      const isReady =
-                        Boolean(book.has_chunks) &&
-                        (!book.status || book.status === "completed");
-                      const suffix = isReady
-                        ? ""
-                        : book.status === "failed"
-                          ? " (failed)"
-                          : book.progress
-                            ? ` (indexing ${book.progress}%)`
-                            : " (indexing)";
-                      return (
-                        <option
-                          key={book.job_id}
-                          value={book.job_id}
-                          disabled={!isReady}
-                        >
-                          {`${book.title}${suffix}`}
-                        </option>
-                      );
-                    })}
-                  </select>
-                </div>
-                {booksError && (
-                  <p className="text-xs text-red-400">{booksError}</p>
-                )}
+                  );
+                })}
+              </select>
+              {booksError && <p className="text-xs text-red-400 mt-2">{booksError}</p>}
+            </div>
+
+            <div className="flex gap-4">
+              <div className="flex-1">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                  Language
+                </label>
+                <select
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  className="w-full bg-white/5 border border-white/10 rounded-lg py-2 px-3 text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                >
+                  <option value="en">English</option>
+                  <option value="hi">Hindi</option>
+                  <option value="mr">Marathi</option>
+                  <option value="ta">Tamil</option>
+                </select>
+              </div>
+              <div className="flex-1">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                  Difficulty
+                </label>
+                <select
+                  value={difficulty}
+                  onChange={(e) => setDifficulty(e.target.value)}
+                  className="w-full bg-white/5 border border-white/10 rounded-lg py-2 px-3 text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+                >
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                AI Engine
+              </label>
+              <select
+                value={provider}
+                onChange={(e) => setProvider(e.target.value as "openai" | "gemini")}
+                className="w-full bg-white/5 border border-white/10 rounded-lg py-2 px-3 text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+              >
+                <option value="openai">OpenAI GPT-4o</option>
+                <option value="gemini">Gemini 1.5 Pro</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                Bloom&apos;s Taxonomy
+              </label>
+              <select
+                value={bloomLevel}
+                onChange={(e) => setBloomLevel(e.target.value)}
+                className="w-full bg-white/5 border border-white/10 rounded-lg py-2 px-3 text-sm focus:ring-1 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
+              >
+                <option value="remember">Remember</option>
+                <option value="understand">Understand</option>
+                <option value="apply">Apply</option>
+                <option value="analyze">Analyze</option>
+                <option value="evaluate">Evaluate</option>
+                <option value="create">Create</option>
+              </select>
+            </div>
+
+            <div className="pt-4 border-t border-white/5">
+              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">
+                Question Types
               </label>
               <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Language
-                  </span>
-                  <select
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
-                    className="bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-xs focus:border-blue-300 outline-none"
-                  >
-                    <option value="en">English</option>
-                    <option value="hi">Hindi</option>
-                    <option value="mr">Marathi</option>
-                    <option value="ta">Tamil</option>
-                  </select>
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Difficulty
-                  </span>
-                  <select
-                    value={difficulty}
-                    onChange={(e) => setDifficulty(e.target.value)}
-                    className="bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-xs focus:border-blue-300 outline-none"
-                  >
-                    <option value="easy">Easy</option>
-                    <option value="medium">Medium</option>
-                    <option value="hard">Hard</option>
-                  </select>
-                </label>
+                {questionTypeOptions.map((option) => {
+                  const isActive = questionTypes.includes(option.value);
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => toggleQuestionType(option.value)}
+                      className={`type-card flex flex-col items-center gap-2 p-3 border border-white/10 rounded-xl hover:bg-white/5 transition-all ${
+                        isActive ? "active" : ""
+                      }`}
+                      aria-pressed={isActive}
+                    >
+                      <span className="text-[11px] font-medium">{option.label}</span>
+                    </button>
+                  );
+                })}
               </div>
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  AI Engine
-                </span>
-                <select
-                  value={provider}
-                  onChange={(e) => setProvider(e.target.value as "openai" | "gemini")}
-                  className="bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-xs focus:border-blue-300 outline-none"
-                >
-                  <option value="openai">OpenAI</option>
-                  <option value="gemini">Gemini</option>
-                </select>
-              </label>
             </div>
 
-            <div className="rounded-xl p-3 flex flex-col gap-3 border border-white/5 bg-white/[0.02]">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Bloom&apos;s Taxonomy
-                </span>
-                <select
-                  value={bloomLevel}
-                  onChange={(e) => setBloomLevel(e.target.value)}
-                  className="bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-xs focus:border-blue-300 outline-none"
-                >
-                  <option value="remember">Remember</option>
-                  <option value="understand">Understand</option>
-                  <option value="apply">Apply</option>
-                  <option value="analyze">Analyze</option>
-                  <option value="evaluate">Evaluate</option>
-                  <option value="create">Create</option>
-                </select>
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="space-y-4 pt-4 border-t border-white/5">
+              <div>
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
                   Question Count
-                </span>
-                <Inputp
+                </label>
+                <input
                   type="number"
                   min={1}
                   max={50}
                   value={questionCount}
                   onChange={(e) => setQuestionCount(Number(e.target.value) || 1)}
-                  className="h-9 bg-neutral-950/60 border-white/10 text-xs"
+                  className="w-full bg-white/5 border border-white/10 rounded-lg py-2 px-3 text-sm outline-none focus:border-blue-500 transition-all"
                 />
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
                   Target Audience
-                </span>
-                <Input
+                </label>
+                <textarea
                   value={targetAudience}
                   onChange={(e) => setTargetAudience(e.target.value)}
                   placeholder="e.g. MBA students"
-                  className="h-9 bg-neutral-950/60 border-white/10 text-xs"
+                  rows={2}
+                  className="w-full bg-white/5 border border-white/10 rounded-lg py-2 px-3 text-sm outline-none focus:border-blue-500 transition-all resize-none"
                 />
-              </label>
-            </div>
-
-            <div className="rounded-xl p-3 flex flex-col gap-3 border border-white/5 bg-white/[0.02]">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Chapter / Topic
-                </span>
-                <Input
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                  Topic / Chapter
+                </label>
+                <textarea
                   value={chapterTopic}
                   onChange={(e) => setChapterTopic(e.target.value)}
-                  placeholder="e.g. Placement companies"
-                  className="h-9 bg-neutral-950/60 border-white/10 text-xs"
+                  placeholder="e.g. Quantum Physics fundamentals"
+                  rows={2}
+                  className="w-full bg-white/5 border border-white/10 rounded-lg py-2 px-3 text-sm outline-none focus:border-blue-500 transition-all resize-none"
                 />
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Question Types
-                </span>
-                <div className="grid grid-cols-2 gap-2 text-[10px] text-slate-300">
-                  {questionTypeOptions.map((option) => (
-                    <label
-                      key={option.value}
-                      className="flex items-center gap-2 rounded-md border border-white/10 bg-neutral-950/50 px-2 py-1 transition hover:border-blue-400/40"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={questionTypes.includes(option.value)}
-                        className={checkboxClassName}
-                        onChange={(e) => {
-                          if (e.target.checked) {
-                            setQuestionTypes((prev) => [...prev, option.value]);
-                          } else {
-                            setQuestionTypes((prev) =>
-                              prev.filter((item) => item !== option.value)
-                            );
-                          }
-                        }}
-                      />
-                      {option.label}
-                    </label>
-                  ))}
-                </div>
-              </label>
-            </div>
-
-            <div className="mt-auto pt-1">
-              <div className="text-[10px] text-slate-500">
-                QuestGen AI may produce inaccurate citations. Please verify critical data.
               </div>
             </div>
-          </aside>
+          </div>
 
-          <section className="flex-1 flex w-full min-h-0 flex-col bg-neutral-950 relative overflow-hidden">
-            <div className="absolute top-[-10%] right-[-5%] w-[40%] h-[40%] bg-blue-500/10 rounded-full blur-[120px] pointer-events-none"></div>
-            <div className="absolute bottom-[5%] left-[-5%] w-[30%] h-[30%] bg-indigo-500/10 rounded-full blur-[100px] pointer-events-none"></div>
-            <AnimatePresence>
-              {showWelcome && (
+          <div className="mt-auto">
+            <p className="text-[10px] text-slate-500 leading-relaxed italic">
+              QuestGen AI may produce inaccurate citations. Please verify critical data.
+            </p>
+          </div>
+        </aside>
+
+        <main className="flex-1 flex flex-col p-6 overflow-hidden relative">
+          <AnimatePresence>
+            {showWelcome && (
+              <motion.div
+                key="welcome-overlay"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.98 }}
+                transition={{ duration: 0.6, ease: "easeOut" }}
+                className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none"
+              >
                 <motion.div
-                  key="welcome-overlay"
-                  initial={{ opacity: 0, scale: 0.98 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.6, ease: "easeOut" }}
-                  className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.6 }}
+                  className="text-center px-6"
                 >
-                  <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.6 }}
-                    className="text-center px-6"
-                  >
-                    <p className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-wide text-slate-100">
-                      Welcome Dr. Shashi
-                    </p>
-                    <p className="mt-2 text-xs sm:text-sm text-slate-400 uppercase tracking-[0.35em]">
-                      QuestGen Agent
-                    </p>
-                  </motion.div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <div
-              className="flex-1 overflow-y-auto p-6 lg:p-10 space-y-8 chat-scrollbar scroll-smooth pr-4 pb-32"
-              ref={contentRef}
-            >
-              {messages.length === 0 && (
-                <div className="glass-panel rounded-2xl p-6 text-slate-200 leading-relaxed shadow-sm max-w-3xl">
-                  <p className="text-sm">
-                    Start chatting with the agent. It will use the selectors on the left
-                    and can ask for missing info.
+                  <p className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-wide text-slate-100">
+                    Welcome Dr. Shashi
                   </p>
-                </div>
-              )}
-              {error && <p className="text-sm text-red-400 mb-3">{error}</p>}
+                  <p className="mt-2 text-xs sm:text-sm text-slate-400 uppercase tracking-[0.35em]">
+                    QuestGen Agent
+                  </p>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-              {messages.map((msg) => (
+          <div
+            className="flex-1 overflow-y-auto custom-scrollbar flex flex-col gap-6 pb-8"
+            ref={contentRef}
+          >
+            {messages.length === 0 && (
+              <div className="glass-darker rounded-2xl p-4 text-slate-200 text-sm max-w-xl">
+                Start chatting with the agent. It will use the selectors on the left and
+                can ask for missing info.
+              </div>
+            )}
+            {error && <p className="text-sm text-red-400">{error}</p>}
+
+            {messages.map((msg) => {
+              const isUser = msg.role === "user";
+              return (
                 <div
                   key={msg.id}
-                  className={`flex gap-4 mx-auto w-full ${
-                    msg.role === "user" ? "flex-row-reverse" : ""
+                  className={`flex flex-col gap-2 max-w-[80%] ${
+                    isUser ? "self-end items-end" : "self-start items-start"
                   }`}
                 >
-                  <div className="size-8 rounded-lg border border-white/10 bg-slate-900 flex items-center justify-center text-blue-200 shrink-0 mt-1">
-                    {msg.role === "user" ? "U" : "AI"}
-                  </div>
-                  <div className={`flex-1 ${msg.role === "user" ? "text-right" : ""}`}>
-                    <div
-                      className={`inline-block rounded-2xl px-5 py-3 text-sm shadow-sm ${
-                        msg.role === "user"
-                          ? "bg-white/5 border border-white/10 text-slate-200"
-                          : "glass-panel text-slate-200"
-                      }`}
-                    >
-                      {msg.role === "assistant" ? (
-                        <div className="space-y-4">
-                          <div className="prose prose-invert max-w-none text-sm">
-                            <ReactMarkdown {...markdownProps}>
-                              {msg.content}
-                            </ReactMarkdown>
-                          </div>
-                          {msg.structured && renderStructured(msg.structured)}
+                  <div className="flex items-center gap-2 mb-1">
+                    {isUser ? (
+                      <>
+                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                          You
+                        </span>
+                        <div className="w-6 h-6 rounded-md bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-[10px] font-bold text-blue-400">
+                          U
                         </div>
-                      ) : (
-                        <p className="whitespace-pre-wrap">{msg.content}</p>
-                      )}
-                    </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="w-6 h-6 rounded-md bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-[10px] font-bold text-purple-300">
+                          AI
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                          QuestGen AI
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <div
+                    className={`px-4 py-3 rounded-2xl text-sm shadow-lg ${
+                      isUser
+                        ? "bg-blue-500 text-white rounded-tr-none shadow-blue-500/10"
+                        : "glass-darker text-slate-200 rounded-tl-none"
+                    }`}
+                  >
+                    {msg.role === "assistant" ? (
+                      <div className="space-y-4">
+                        <div className="prose prose-invert max-w-none text-sm">
+                          <ReactMarkdown {...markdownProps}>{msg.content}</ReactMarkdown>
+                        </div>
+                        {msg.structured && renderStructured(msg.structured)}
+                      </div>
+                    ) : (
+                      <p className="whitespace-pre-wrap">{msg.content}</p>
+                    )}
                   </div>
                 </div>
-              ))}
+              );
+            })}
+          </div>
+
+          <div className="glass-darker rounded-2xl p-4 mt-auto border border-white/10 shadow-2xl">
+            <div className="flex items-center gap-6 px-2 mb-4">
+              <button
+                type="button"
+                onClick={() => setSpeechEnabled((prev) => !prev)}
+                className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider hover:text-slate-200 transition-colors"
+                aria-pressed={speechEnabled}
+              >
+                <span
+                  className={`w-8 h-4 rounded-full relative ${
+                    speechEnabled ? "bg-blue-500" : "bg-slate-700"
+                  }`}
+                >
+                  <span
+                    className={`absolute top-1 h-2 w-2 rounded-full ${
+                      speechEnabled ? "right-1 bg-white" : "left-1 bg-slate-400"
+                    }`}
+                  />
+                </span>
+                {speechEnabled ? "Voice On" : "Voice Off"}
+              </button>
+              <button
+                type="button"
+                onClick={toggleListening}
+                className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider hover:text-slate-200 transition-colors"
+              >
+                {isListening ? "Stop" : "Speak"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTechnicalMode((prev) => !prev)}
+                className="flex items-center gap-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider hover:text-slate-200 transition-colors ml-auto"
+                aria-pressed={technicalMode}
+              >
+                Technical
+                <span
+                  className={`w-8 h-4 rounded-full relative ${
+                    technicalMode ? "bg-blue-500" : "bg-slate-700"
+                  }`}
+                >
+                  <span
+                    className={`absolute top-1 h-2 w-2 rounded-full ${
+                      technicalMode ? "right-1 bg-white" : "left-1 bg-slate-400"
+                    }`}
+                  />
+                </span>
+              </button>
             </div>
 
-            <div className="sticky bottom-0 left-0 right-0 p-6 lg:px-10 pb-6 bg-gradient-to-t from-neutral-950 via-neutral-950/90 to-transparent">
-              <div className="w-full glass-panel rounded-2xl p-2 shadow-2xl border-blue-500/10">
-                <div className="flex items-center gap-2 px-3 py-1 border-b border-white/10 mb-1">
-                  <div className="flex items-center gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setSpeechEnabled((prev) => !prev)}
-                      className="flex items-center gap-2 text-[10px] font-bold text-slate-400 hover:text-blue-200 uppercase"
-                    >
-                      {speechEnabled ? "Voice On" : "Voice Off"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={toggleListening}
-                      className="flex items-center gap-2 text-[10px] font-bold text-slate-400 hover:text-blue-200 uppercase"
-                    >
-                      {isListening ? "Stop" : "Speak"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTechnicalMode((prev) => !prev)}
-                      className="flex items-center gap-2 text-[10px] font-bold text-slate-400 hover:text-blue-200 uppercase"
-                      aria-pressed={technicalMode}
-                    >
-                      Technical
-                      <span
-                        className={`relative inline-flex h-4 w-8 items-center rounded-full transition ${
-                          technicalMode ? "bg-blue-400/80" : "bg-white/10"
-                        }`}
-                      >
-                        <span
-                          className={`inline-block h-3 w-3 transform rounded-full bg-white transition ${
-                            technicalMode ? "translate-x-4" : "translate-x-1"
-                          }`}
-                        />
-                      </span>
-                    </button>
-                  </div>
-                </div>
-                <form
-                  onSubmit={handleSubmit}
-                  className="flex items-center gap-3 px-2"
-                >
-                  <Inputp
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    placeholder="Ask QuestGen to modify, explain, or generate more..."
-                    containerClassName="flex-1 max-w-[960px]"
-                    className="w-full bg-transparent border-none focus:ring-0 text-slate-100 placeholder:text-slate-600 text-base h-24 px-4 py-4"
-                    disabled={isStreaming}
-                  />
-                  <button
-                    type="submit"
-                    disabled={isStreaming}
-                    className="min-w-[160px] h-24 rounded-full text-sm font-semibold bg-blue-300 text-slate-900 shadow-md"
-                  >
-                    Send
-                  </button>
-                </form>
-              </div>
-              <p className="text-center text-[10px] text-slate-600 mt-4">
-                QuestGen AI may produce inaccurate citations. Please verify critical data.
-              </p>
-            </div>
-          </section>
+            <form onSubmit={handleSubmit} className="relative flex items-end gap-4">
+              <textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Type your instruction here..."
+                rows={2}
+                disabled={isStreaming}
+                className="w-full bg-transparent border-none text-slate-100 placeholder-slate-600 focus:ring-0 resize-none py-2 text-base leading-relaxed min-h-[72px]"
+              />
+              <button
+                type="submit"
+                disabled={isStreaming}
+                className="glow-button bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-10 rounded-2xl flex items-center gap-2 transition-all shrink-0 disabled:opacity-50 disabled:hover:translate-y-0"
+              >
+                <span>Send</span>
+              </button>
+            </form>
+          </div>
+
+          <div className="text-center mt-4">
+            <p className="text-[10px] text-slate-500 font-medium">
+              QuestGen AI may produce inaccurate citations. Please verify critical data.
+            </p>
+          </div>
         </main>
       </div>
-    </BackgroundBeamsWithCollision>
+    </div>
   );
 }
 

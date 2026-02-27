@@ -1,260 +1,237 @@
-# QuestGen-AI
+# QuestGen AI Agent
 
-QuestGen-AI is an advanced exam question generation platform that leverages AI-Agent to automatically create customized question papers from user-uploaded PDF content. Built for educators and assessment creators, QuestGen-AI streamlines the often time-consuming process of creating high-quality assessment materials.
+QuestGen AI Agent is a full-stack, RAG-powered question generator that ingests PDFs, indexes them with hybrid chunking, and generates high-quality questions with citations. It includes a modern two-panel UI, streaming responses, and advanced technical mode for equation-heavy, PhD-level prompts.
 
-https://github.com/user-attachments/assets/6ea7c368-2001-4062-a866-95c43651b92a
+## What This Project Does
 
-## 🚀 Features
+- Ingests PDFs (local or upload) and builds a searchable knowledge base
+- Uses hybrid chunking (structural + semantic) with configurable token sizes and overlap
+- Stores metadata (title, section heading, page number, content type) for precise citations
+- Embeds chunks with OpenAI or Gemini and stores them in Qdrant
+- Retrieves relevant chunks with hybrid retrieval (keyword + vector)
+- Generates questions with optional “Technical Mode” for deeper, equation-rich outputs
+- Streams responses in real time and displays citations in the UI
 
-- **AI-Powered Question Generation**: Creates high-quality, contextually relevant questions from PDF content using advanced language models
-- **Multiple Question Types**: Supports various question formats including multiple-choice, true/false, short answer, and essay questions
-- **Customizable Parameters**: Set question paper parameters such as marks, difficulty levels, and question distribution
-- **Institutional Branding**: Include custom headers with institution name, course details, and exam information
-- **PDF Document Processing**: Upload and extract content from PDF study materials, textbooks, or lecture notes
-- **Real-time Generation**: Watch as your question paper is created through a streaming interface
-- **Multi-Agent Architecture**: Utilizes specialized AI agents for extraction, creation, analysis, and formatting of questions
-- **Markdown Export**: Generated question papers are formatted in clean, structured Markdown for easy export to other formats
-- **Cloud File Storage**: Uses Convex for secure file uploads, storage, and management
+## Architecture Diagram
 
-## 🧠 How It Works
+```mermaid
+flowchart TB
+  U[User] --> UI[Next.js Frontend]
+  UI -->|/agent UI & stream| UIA[Agent Page]
+  UI -->|/chat ingest UI| UIC[Ingest Page]
+  UIA -->|SSE POST /v1/agent/stream| API[FastAPI Backend]
+  UIC -->|POST /v1/ingest or /v1/ingest/local| API
+  API -->|list books /v1/books| UI
 
-![total system](https://github.com/user-attachments/assets/a972a4ec-632e-4c6c-a2e4-fdcfd624fd83)
+  subgraph Backend Services
+    API
+    REDIS[Redis Broker]
+    CEL[Celery Worker]
+    DB[(SQLite app.db)]
+    FILES[(Local File Store)]
+    QD[(Qdrant Vector DB)]
+  end
 
+  API -->|enqueue ingest job| REDIS
+  REDIS --> CEL
+  CEL -->|store job + metadata| DB
+  CEL -->|save files| FILES
+  CEL -->|chunk + embed| EMB[Embedding Pipeline]
 
+  subgraph Parsing & OCR
+    GROBID[GROBID (structure)]
+    PYM[PyMuPDF (fallback)]
+    OCR[OCR (text)]
+    PIX[Pix2Tex (equations)]
+  end
 
-QuestGen-AI employs a sophisticated multi-agent system powered by LangChain and large language models:
+  EMB --> GROBID
+  EMB --> PYM
+  EMB --> OCR
+  EMB --> PIX
+  EMB -->|chunk + overlap| CH[Hybrid Chunking]
+  CH -->|vectorize| VEC[OpenAI/Gemini Embeddings]
+  VEC -->|write points| QD
+  CH -->|store chunk metadata| DB
 
-1. **Extractor Agent**: Analyzes your input requirements to understand the exam type, total marks, question types, and subject areas
+  API -->|hybrid retrieve (keyword+vector)| QD
+  API -->|fetch chunk metadata| DB
+  API -->|build context + prompt| GEN[LLM Generation]
+  GEN -->|OpenAI/Gemini Chat| API
+  API -->|stream responses + citations| UIA
 
-2. **Question Creator Agent**: Generates appropriate questions based on the extracted requirements and the content of the uploaded PDFs
-
-3. **Question Analysis Agent**: Evaluates the generated questions for quality, clarity, relevance, and alignment with requirements
-
-4. **Decider Agent**: Determines if the questions meet all requirements or need further refinement
-
-5. **Formatter Agent**: Arranges the questions into a professionally formatted exam paper with clear sections and instructions
-
-This multi-step process ensures high-quality, relevant questions that align with your specific needs and content.
-
-## 🛠️ Technology Stack
-
-- **Frontend**: Next.js, React, TailwindCSS, Framer Motion
-- **Backend**: Next.js API routes
-- **AI Integration**: LangChain, OpenRouter API (compatible with various LLM models)
-- **PDF Processing**: PDF.js, pdf-parse
-- **Styling**: Custom UI components with Tailwind CSS and Framer Motion animations
-- **Streaming**: Server-Sent Events (SSE) for real-time content streaming
-- **Database & Storage**: Convex for file uploads, storage, and management
-
-## 📋 Requirements
-
-- Node.js (v18.0 or later)
-- npm or yarn package manager
-- OpenRouter API key (for accessing AI models)
-- Convex account (for file storage)
-- Modern web browser
-
-## 🔧 Installation & Setup
-
-1. **Clone the repository**
-
-   ```bash
-   https://github.com/cRED-f/QuestGen-AI-Agent.git
-   cd QuestGen-AI
-   ```
-
-2. **Install dependencies**
-
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
-
-3. **Set up environment variables**
-
-   Create a `.env.local` file in the project root with:
-
-   ```
-   NEXT_PUBLIC_OPENROUTER_SITE_URL="http://localhost:3000"
-   OPENROUTER_API_BASE="https://openrouter.ai/api/v1"
-   NEXT_PUBLIC_CONVEX_URL="your_convex_deployment_url"
-   ```
-
-4. **Initialize Convex**
-
-   ```bash
-   npx convex init
-   ```
-
-   Follow the prompts to connect to your Convex account and create a new deployment.
-
-5. **Run the development server**
-
-   ```bash
-   npm run dev
-   # or
-   yarn dev
-   ```
-
-6. **Access the application**
-
-   Open [http://localhost:3000](http://localhost:3000) in your web browser
-
-## 💻 Usage Guide
-
-### Generating an Exam Paper
-
-1. **Navigate to the Question Generator page**
-
-   From the homepage, click "Start For Free" or navigate to `/chat` route.
-
-2. **Upload Content**
-
-   Use the file upload area to drag and drop or select PDF documents containing the content from which questions should be generated.
-
-3. **Enter Question Paper Parameters**
-
-   - **Question Header**: Enter institutional information, exam details, and course information
-
-     - Example: "University of Technology - Midterm Examination - CS101: Introduction to Programming - Spring 2023"
-
-   - **Question Description**: Provide instructions and parameters for the question paper
-     - Example: "Create a question paper with 5 multiple-choice questions (2 marks each), 3 short-answer questions (5 marks each), and 1 essay question (10 marks). Focus on Python basics and data structures."
-
-4. **Enter API Key**
-
-   Provide your OpenRouter API key in the designated field. This is used to access the AI models that power the question generation.
-
-5. **Select Model (Optional)**
-
-   Choose the AI model to use for generation. The default is "qwen/qwq-32b:free".
-
-6. **Generate Questions**
-
-   Click the "Generate Question Paper" button to start the process. The system will:
-
-   - Process your PDF documents
-   - Extract relevant content
-   - Analyze requirements
-   - Create appropriate questions
-   - Format a complete exam paper
-
-7. **View and Export Results**
-
-   Once generation is complete, you can:
-
-   - Review the generated questions
-   - Copy the content
-   - Print or save the question paper
-
-
-
-## 📁 Project Structure
-
-```
-/
-├── app/                      # Next.js app directory
-│   ├── (root)/               # Root route group
-│   │   ├── chat/             # Question generation page
-│   │   └── page.tsx          # Home page
-│   ├── api/                  # API routes
-│   │   └── generate-questions/ # Question generation API
-│   ├── assets/               # Static assets
-│   ├── globals.css           # Global styles
-│   └── layout.tsx            # Root layout component
-├── components/               # Reusable React components
-│   ├── eldoraui/             # Custom UI components
-│   ├── ui/                   # Base UI components
-│   └── About.tsx             # About component
-├── convex/                   # Convex database schema and functions
-│   ├── _generated/           # Auto-generated Convex type definitions
-│   ├── files.ts              # File storage operations
-│   └── schema.ts             # Database schema
-├── lib/                      # Utility functions
-│   ├── prompts/              # AI prompt templates
-│   └── utils.ts              # Helper functions
-├── public/                   # Public assets
-├── services/                 # Core services
-│   └── index.ts              # Multi-agent question generation service
-├── temp/                     # Temporary directory for uploaded files
-├── .env.local                # Environment variables
-├── next.config.ts            # Next.js configuration
-├── package.json              # Project dependencies
-├── postcss.config.js         # PostCSS configuration
-└── tailwind.config.ts        # Tailwind CSS configuration
+  subgraph Observability
+    LOGS[backend_data/logs]
+  end
+  API --> LOGS
+  CEL --> LOGS
 ```
 
-## 🔄 API Documentation
+## Key Features
 
-### POST `/api/generate-questions`
+- Two-panel UI with live configuration controls and chat output
+- PDF ingestion pipeline with GROBID + PyMuPDF fallback
+- Optional equation OCR (Pix2Tex) and OCR text fallback
+- RAG with Qdrant vector store + SQLite metadata
+- Streaming SSE responses
+- Structured output rendering with Markdown + LaTeX (KaTeX)
+- Citation display with page/section/chunk details
+- Technical Mode toggle for advanced questions
 
-Uploads PDF files and initiates question generation.
+## Tech Stack
 
-**Request**:
+- **Frontend:** Next.js, React, Tailwind CSS, Framer Motion
+- **Backend:** FastAPI, Uvicorn
+- **Async Tasks:** Celery + Redis
+- **Vector DB:** Qdrant
+- **RAG & Parsing:** GROBID, PyMuPDF, OCR
+- **LLMs:** OpenAI (gpt-4o), Gemini (gemini-1.5-pro-latest)
+- **Embeddings:** text-embedding-3-small / text-embedding-004
+- **Database:** SQLite (`backend/backend_data/app.db`)
 
-- HTTP Method: `POST`
-- Content-Type: `multipart/form-data`
-- Body:
-  - `file-{index}`: PDF files
-  - `questionHeader`: String - Exam header details
-  - `questionDescription`: String - Question paper requirements
-  - `apiKey`: String - OpenRouter API key
-  - `modelName`: String (optional) - AI model name
+## Requirements
 
-**Response**:
+- Node.js 18+
+- Python 3.10+ (3.11 recommended)
+- Docker (for Redis, Qdrant, GROBID)
+- OpenAI and/or Gemini API keys
 
-- Status: `200 OK`
-- Body:
-  ```json
-  {
-    "message": "success",
-    "uploadedFiles": ["1234567890.pdf"]
-  }
-  ```
+## Project Structure
 
-### GET `/api/generate-questions`
+```
+QuestGen-AI-Agent/
+├── backend/
+│   ├── app/
+│   │   ├── agents/          # Prompting and generation logic
+│   │   ├── api/             # FastAPI routers
+│   │   ├── rag/             # Chunking, embeddings, retrieval
+│   │   ├── storage/         # SQLite repository + file store
+│   │   ├── worker/          # Celery tasks
+│   │   └── main.py          # FastAPI app entry
+│   ├── backend_data/        # SQLite DB, books, logs, files
+│   └── requirements.txt
+├── code/
+│   ├── app/                 # Next.js app router
+│   ├── components/          # UI components
+│   └── next.config.ts
+└── README.md
+```
 
-Generates questions based on previously uploaded files.
+## Local Setup
 
-**Request**:
+### 1) Start infra (Docker)
 
-- HTTP Method: `GET`
-- Query Parameters:
-  - `questionHeader`: String - Exam header details
-  - `questionDescription`: String - Question paper requirements
-  - `apiKey`: String - OpenRouter API key
-  - `modelName`: String (optional) - AI model name
-  - `uploadedFiles`: String - Comma-separated list of uploaded file names
+```
+sudo docker run -d --name redis -p 6379:6379 redis:7
+sudo docker run -d --name qdrant -p 6333:6333 -v qdrant_data:/qdrant/storage qdrant/qdrant
+sudo docker run -d --name grobid -p 8070:8070 grobid/grobid:0.7.2
+```
 
-**Response**:
+### 2) Backend
 
-- Content-Type: `text/event-stream`
-- Events:
-  - `data`: Contains generated content chunks
-  - `error`: Contains error information if generation fails
-  - `complete`: Signals generation completion
+```
+cd backend
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
 
-## 🔒 Security Considerations
+### 3) Celery worker
 
-- QuestGen-AI does not store your API keys permanently
-- Uploaded PDF files are securely stored in Convex and automatically deleted once question generation is complete
-- No user data is retained between sessions
-- API keys are transmitted securely but should still be protected carefully
+```
+cd backend
+source .venv/bin/activate
+celery -A app.worker.celery_app.celery_app worker --loglevel=info
+```
 
-## 🔮 Future Improvements
+### 4) Frontend
 
-- User accounts for saving and organizing generated question papers
-- Additional question formats and customization options
-- Pre-built templates for common exam types
-- Batch generation of multiple question papers
-- Integration with learning management systems
-- Offline mode using local models
+```
+cd code
+npm install
+npm run dev
+```
 
-## 🤝 Contributing
+Open `http://localhost:3000`
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+## Environment Variables
 
----
+### `backend/.env`
 
-Built with ❤️ using Next.js, LangChain, Convex, and OpenRouter
+```
+OPENAI_API_KEY=...
+GEMINI_API_KEY=...
+
+ALLOW_LOCAL_INGEST=true
+GROBID_ENABLED=true
+GROBID_URL=http://localhost:8070
+QDRANT_URL=http://localhost:6333
+
+CHUNK_MIN_TOKENS=512
+CHUNK_MAX_TOKENS=1024
+CHUNK_OVERLAP_TOKENS=128
+MAX_CONTEXT_CHUNKS=20
+EMBEDDING_BATCH_SIZE=64
+```
+
+### `code/.env.local`
+
+```
+NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+```
+
+## Ingest a PDF (Local)
+
+```
+curl -X POST http://localhost:8000/v1/ingest/local \
+  -H "Content-Type: application/json" \
+  -d '{"paths":["/absolute/path/to/file.pdf"],"provider":"openai","book_title":"My Book"}'
+```
+
+Check status:
+
+```
+curl http://localhost:8000/v1/ingest/<JOB_ID>
+```
+
+## Re-ingest Cleanly (Reset)
+
+```
+curl -X DELETE http://localhost:6333/collections/questgen_chunks
+rm -f backend/backend_data/app.db
+```
+
+Then run ingest again.
+
+## API Endpoints (Backend)
+
+- `POST /v1/ingest` — upload files
+- `POST /v1/ingest/local` — ingest local files
+- `GET /v1/ingest/{job_id}` — job status
+- `GET /v1/books` — list indexed books
+- `POST /v1/agent/stream` — stream question generation
+
+## Deployment (GCP Quick Guide)
+
+1. Create a VM (Ubuntu), open ports **3000** and **8000**.
+2. Install Docker, Node, Python.
+3. Start Redis/Qdrant/GROBID containers.
+4. Run backend + Celery in the VM.
+5. Build and start frontend:
+   ```
+   npm run build
+   npm start -- --port 3000
+   ```
+6. Set `NEXT_PUBLIC_API_BASE_URL` to `http://<VM_EXTERNAL_IP>:8000`.
+
+Only ports **3000** and **8000** need to be public. Keep Qdrant (6333) and GROBID (8070) private.
+
+## Notes
+
+- Citations are generated from indexed chunks and may need verification for critical content.
+- “Retrying request to /embeddings” logs are normal backoff during embedding creation.
+
+## License
+
+Private / internal use unless specified by the repository owner.
